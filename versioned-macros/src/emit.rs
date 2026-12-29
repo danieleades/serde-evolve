@@ -49,7 +49,7 @@ fn generate_rep_enum(rep_name: &syn::Ident, version_types: &[syn::Path]) -> Toke
     let from_impls = version_types.iter().enumerate().map(|(idx, ty)| {
         let variant_name = format_ident!("V{}", idx + 1);
         quote! {
-            impl From<#ty> for #rep_name {
+            impl ::core::convert::From<#ty> for #rep_name {
                 fn from(v: #ty) -> Self {
                     Self::#variant_name(v)
                 }
@@ -60,7 +60,12 @@ fn generate_rep_enum(rep_name: &syn::Ident, version_types: &[syn::Path]) -> Toke
     let latest_variant = format_ident!("V{}", num_versions);
 
     quote! {
-        #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+        #[derive(
+            ::core::clone::Clone,
+            ::core::fmt::Debug,
+            ::serde::Serialize,
+            ::serde::Deserialize,
+        )]
         #[serde(tag = "_version")]
         pub enum #rep_name {
             #(#variants),*
@@ -68,18 +73,18 @@ fn generate_rep_enum(rep_name: &syn::Ident, version_types: &[syn::Path]) -> Toke
 
         impl #rep_name {
             /// The current version number.
-            pub const CURRENT: u32 = #current_version;
+            pub const CURRENT: ::core::primitive::u32 = #current_version;
 
             /// Get the version number of this instance.
-            pub const fn version(&self) -> u32 {
+            pub const fn version(&self) -> ::core::primitive::u32 {
                 match self {
                     #(#version_match_arms),*
                 }
             }
 
             /// Check if this is the current version.
-            pub const fn is_current(&self) -> bool {
-                matches!(self, Self::#latest_variant(_))
+            pub const fn is_current(&self) -> ::core::primitive::bool {
+                ::core::matches!(self, Self::#latest_variant(_))
             }
         }
 
@@ -109,7 +114,7 @@ fn generate_conversions(
             });
 
             quote! {
-                impl From<#rep_name> for #domain_type {
+                impl ::core::convert::From<#rep_name> for #domain_type {
                     fn from(rep: #rep_name) -> Self {
                         match rep {
                             #(#variant_conversions),*
@@ -131,10 +136,10 @@ fn generate_conversions(
             });
 
             quote! {
-                impl core::convert::TryFrom<#rep_name> for #domain_type {
+                impl ::core::convert::TryFrom<#rep_name> for #domain_type {
                     type Error = #error;
 
-                    fn try_from(rep: #rep_name) -> Result<Self, Self::Error> {
+                    fn try_from(rep: #rep_name) -> ::core::result::Result<Self, Self::Error> {
                         match rep {
                             #(#variant_conversions),*
                         }
@@ -148,9 +153,9 @@ fn generate_conversions(
     let latest_variant = format_ident!("V{}", num_versions);
 
     let domain_to_rep = quote! {
-        impl From<&#domain_type> for #rep_name {
+        impl ::core::convert::From<&#domain_type> for #rep_name {
             fn from(domain: &#domain_type) -> Self {
-                let latest = #latest_version_type::from(domain);
+                let latest = <#latest_version_type as ::core::convert::From<&#domain_type>>::from(domain);
                 Self::#latest_variant(latest)
             }
         }
@@ -168,15 +173,16 @@ fn generate_transparent_serde(
     rep_name: &syn::Ident,
 ) -> TokenStream {
     let serialize_impl = quote! {
-        impl serde::Serialize for #domain_type {
+        impl ::serde::Serialize for #domain_type {
             fn serialize<__S>(
                 &self,
                 __serializer: __S,
-            ) -> core::result::Result<__S::Ok, __S::Error>
+            ) -> ::core::result::Result<__S::Ok, __S::Error>
             where
-                __S: serde::Serializer,
+                __S: ::serde::Serializer,
             {
-                #rep_name::from(self).serialize(__serializer)
+                let rep = <#rep_name as ::core::convert::From<&Self>>::from(self);
+                ::serde::Serialize::serialize(&rep, __serializer)
             }
         }
     };
@@ -184,30 +190,31 @@ fn generate_transparent_serde(
     let deserialize_impl = match mode {
         Mode::Infallible => {
             quote! {
-                impl<'de> serde::Deserialize<'de> for #domain_type {
+                impl<'de> ::serde::Deserialize<'de> for #domain_type {
                     fn deserialize<__D>(
                         __deserializer: __D,
-                    ) -> core::result::Result<Self, __D::Error>
+                    ) -> ::core::result::Result<Self, __D::Error>
                     where
-                        __D: serde::Deserializer<'de>,
+                        __D: ::serde::Deserializer<'de>,
                     {
-                        Ok(#rep_name::deserialize(__deserializer)?.into())
+                        let rep = <#rep_name as ::serde::Deserialize>::deserialize(__deserializer)?;
+                        ::core::result::Result::Ok(::core::convert::From::from(rep))
                     }
                 }
             }
         }
         Mode::Fallible { .. } => {
             quote! {
-                impl<'de> serde::Deserialize<'de> for #domain_type {
+                impl<'de> ::serde::Deserialize<'de> for #domain_type {
                     fn deserialize<__D>(
                         __deserializer: __D,
-                    ) -> core::result::Result<Self, __D::Error>
+                    ) -> ::core::result::Result<Self, __D::Error>
                     where
-                        __D: serde::Deserializer<'de>,
+                        __D: ::serde::Deserializer<'de>,
                     {
-                        #rep_name::deserialize(__deserializer)?
-                            .try_into()
-                            .map_err(serde::de::Error::custom)
+                        let rep = <#rep_name as ::serde::Deserialize>::deserialize(__deserializer)?;
+                        <Self as ::core::convert::TryFrom<#rep_name>>::try_from(rep)
+                            .map_err(::serde::de::Error::custom)
                     }
                 }
             }
@@ -229,13 +236,13 @@ fn build_infallible_chain(
 
     for ty in version_types.iter().skip(start_idx + 1) {
         expr = quote! {{
-            let next: #ty = #expr.into();
+            let next: #ty = ::core::convert::Into::into(#expr);
             next
         }};
     }
 
     quote! {{
-        let next: #domain_type = #expr.into();
+        let next: #domain_type = ::core::convert::Into::into(#expr);
         next
     }}
 }
@@ -249,14 +256,14 @@ fn build_fallible_chain(
 
     for ty in version_types.iter().skip(start_idx + 1) {
         expr = quote! {{
-            let next: #ty = #expr.try_into()?;
+            let next: #ty = ::core::convert::TryInto::try_into(#expr)?;
             next
         }};
     }
 
     quote! {{
-        let next: #domain_type = #expr.try_into()?;
-        Ok(next)
+        let next: #domain_type = ::core::convert::TryInto::try_into(#expr)?;
+        ::core::result::Result::Ok(next)
     }}
 }
 
@@ -279,8 +286,10 @@ mod tests {
     fn generates_infallible_conversions() {
         let input = validated_input(Mode::Infallible);
         let tokens = generate(&input).to_string();
-        assert!(tokens.contains("impl From < ExampleVersions > for Example"));
-        assert!(tokens.contains("impl From < & Example > for ExampleVersions"));
+        assert!(tokens.contains("impl :: core :: convert :: From < ExampleVersions > for Example"));
+        assert!(
+            tokens.contains("impl :: core :: convert :: From < & Example > for ExampleVersions")
+        );
     }
 
     #[test]
@@ -289,7 +298,9 @@ mod tests {
             error: parse_quote!(ExampleError),
         });
         let tokens = generate(&input).to_string();
-        assert!(tokens.contains("impl core :: convert :: TryFrom < ExampleVersions > for Example"));
+        assert!(
+            tokens.contains("impl :: core :: convert :: TryFrom < ExampleVersions > for Example")
+        );
         assert!(tokens.contains("type Error = ExampleError"));
     }
 
@@ -298,6 +309,6 @@ mod tests {
         let input = validated_input(Mode::Infallible);
         let tokens = generate(&input).to_string();
         assert!(tokens.contains("pub enum ExampleVersions"));
-        assert!(tokens.contains("pub const CURRENT : u32 = 2"));
+        assert!(tokens.contains("pub const CURRENT : :: core :: primitive :: u32 = 2"));
     }
 }
