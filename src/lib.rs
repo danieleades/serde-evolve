@@ -11,11 +11,11 @@ pub use serde_evolve_macros::Versioned;
 
 /// A type that is saved together with its version number.
 ///
-/// Implement this with `#[derive(Versioned)]`, which also implements
+/// Only implement this with `#[derive(Versioned)]`, which also implements
 /// [`Serialize`](serde::Serialize) and [`Deserialize`](serde::Deserialize).
+/// New items may be added to this trait in any release.
 pub trait Versioned: Sized {
-    /// Every version that can be loaded, in increasing order. The last one is
-    /// the version that is saved.
+    /// Every version that can be loaded, in increasing order.
     const VERSIONS: &'static [u32];
 
     /// Loads data whose version you already know, and migrates it.
