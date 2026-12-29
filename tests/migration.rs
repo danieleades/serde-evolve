@@ -160,7 +160,16 @@ fn removing_a_version_does_not_renumber_the_others_in_binary() {
 
 #[test]
 fn newer_versions_are_reported() {
-    for name in ["v4", "v02", "2", "_version"] {
+    for name in [
+        "v4",
+        "v02",
+        "v+2",
+        "v",
+        "v0",
+        "v4294967296",
+        "2",
+        "_version",
+    ] {
         let error = load::<User>(&format!(r#"{{"{name}":{{}}}}"#)).unwrap_err();
         let expected = format!("unknown version `{name}`, expected one of: v1, v2, v3");
         assert!(error.contains(&expected), "{error}");

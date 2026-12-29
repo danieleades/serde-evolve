@@ -70,6 +70,8 @@ fn main() -> Result<(), serde_json::Error> {
 
 `User` can be a struct or an enum, and can be used inside other types that you save.
 
+The crate works without `std`, and doesn't allocate memory itself.
+
 ## Conversions that can fail
 
 Use `TryFrom` in place of `From` for any step. Each step can have its own error type, as long as it implements `Display`. The message becomes part of the error from serde (postcard drops all messages):

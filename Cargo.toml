@@ -33,7 +33,7 @@ keywords = ["versioning", "serialization", "migration", "schema", "evolution"]
 rust-version.workspace = true
 
 [dependencies]
-serde = "1.0"
+serde = { version = "1.0", default-features = false }
 serde-evolve-macros = { version = "0.1.0", path = "versioned-macros" }
 
 [dev-dependencies]
