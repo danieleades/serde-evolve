@@ -94,23 +94,22 @@ fn expand(input: &DeriveInput) -> Result<TokenStream> {
     let names: Vec<_> = versions.iter().map(|v| format!("v{}", v.number)).collect();
 
     // Reads one version, then converts it one step at a time.
-    let arms = versions
-        .iter()
-        .enumerate()
-        .map(|(i, Version { number, ty })| {
-            let steps = versions[i + 1..].iter().map(|Version { ty, .. }| {
-                quote_spanned! {at(ty)=>
+    let arms = versions.iter().enumerate().map(|(i, first)| {
+        let (number, ty) = (first.number, &first.ty);
+        let steps = versions[i + 1..].iter().map(|next| {
+            let ty = &next.ty;
+            quote_spanned! {at(ty)=>
                 let value = ::serde_evolve::__private::convert::<_, #ty, __D::Error>(value)?;
-                               }
-            });
-            quote! {
-                #number => {
-                    let value = <#ty as #serde::Deserialize>::deserialize(__deserializer)?;
-                    #(#steps)*
-                    ::serde_evolve::__private::convert::<_, Self, __D::Error>(value)
-                }
             }
         });
+        quote! {
+            #number => {
+                let value = <#ty as #serde::Deserialize>::deserialize(__deserializer)?;
+                #(#steps)*
+                ::serde_evolve::__private::convert::<_, Self, __D::Error>(value)
+            }
+        }
+    });
 
     let latest = &versions[versions.len() - 1];
     let (latest_number, latest_name) = (latest.number, &names[names.len() - 1]);

@@ -122,12 +122,12 @@ pub mod __private {
     }
 
     /// Every `From` is also a `TryFrom`, so this takes both kinds of conversion.
-    pub fn convert<From, To, E>(value: From) -> Result<To, E>
+    pub fn convert<T, U, E>(value: T) -> Result<U, E>
     where
-        To: TryFrom<From, Error: Display>,
+        U: TryFrom<T, Error: Display>,
         E: Error,
     {
-        To::try_from(value).map_err(E::custom)
+        U::try_from(value).map_err(E::custom)
     }
 
     #[must_use]

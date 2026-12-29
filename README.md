@@ -72,7 +72,7 @@ fn main() -> Result<(), serde_json::Error> {
 
 ## Conversions that can fail
 
-Use `TryFrom` in place of `From` for any step. Each step can have its own error type, as long as it implements `Display`. The message becomes part of the error from serde:
+Use `TryFrom` in place of `From` for any step. Each step can have its own error type, as long as it implements `Display`. The message becomes part of the error from serde (postcard drops all messages):
 
 ```rust,ignore
 impl TryFrom<UserV1> for UserV2 {
@@ -89,7 +89,7 @@ To change what you save, add a type for the new version **at the end** of the li
 - **You can remove a version** once no data uses it. The other numbers stay the same. Loading a removed version gives an error.
 - **Adding an optional field** to an existing version is fine in formats that store field names, such as JSON. bincode and postcard don't, so there it needs a new version.
 
-An older program can't load a newer version. It gives an error that names the version it found.
+An older program can't load a newer version, and gives an error.
 
 ## Data without a version
 
@@ -114,3 +114,5 @@ Formats that don't store names get the number instead. As the version is read fi
 | JSON, TOML, CBOR, MessagePack, postcard, bincode | works |
 | YAML (`serde_yaml`) | works, but versions can't be enums |
 | RON | works, but not with `u128` |
+
+The types of your fields must work in the format too. For example, bincode and postcard can't load anything that uses serde's `flatten`, `untagged` or `tag` attributes.
