@@ -23,7 +23,7 @@ serde = { version = "1.0", features = ["derive"] }
 - ✅ **Compile-time safety**: Type-checked migration chains
 - ✅ **Standard Rust traits**: Uses `From`/`TryFrom`, no custom APIs
 - ✅ **Clean separation**: Representation types stay separate from domain logic
-- ✅ **Framework-agnostic**: Works with any serde format (JSON, bincode, etc.)
+- ✅ **Several formats**: Works with JSON, TOML, CBOR and MessagePack ([not bincode or postcard](#supported-formats))
 - ✅ **Fallible migrations**: Support validation and transformation errors
 - ✅ **Simple macro**: Generate boilerplate using a derive macro
 
@@ -157,6 +157,28 @@ Data is serialised with an embedded `_version` tag:
 ```
 
 Serde's `#[serde(tag = "_version")]` handles routing to the correct variant.
+
+### Supported Formats
+
+Storing the version beside the fields only works with formats that describe their own data.
+
+| Format | Supported |
+|---|---|
+| JSON, TOML, CBOR, MessagePack | yes |
+| bincode, postcard | **no**: data is written without an error, but can't be read back |
+
+Some types don't work inside a version either:
+
+- In JSON, maps with number keys (such as `HashMap<u32, _>`) and `u128` values are written without an error, but can't be read back.
+- A version can't be a newtype around a plain value, such as `struct V1(String)`. This fails when writing.
+
+Test that your data can be read back before relying on it.
+
+## Changing the Chain
+
+Version numbers come from the order of the types in `chain(...)`, so **only ever add new versions at the end**.
+
+Removing, reordering or inserting a version changes the number of every later one. Existing data then fails to load, or is read as the wrong type, which can give wrong values without an error. Keep old versions in the chain even when you no longer write them.
 
 ## Design Principles
 

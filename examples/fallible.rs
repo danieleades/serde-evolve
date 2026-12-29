@@ -4,7 +4,7 @@
 //! or data constraints. Unlike infallible migrations (which use `From`), fallible
 //! migrations use `TryFrom` and return `Result` types.
 //!
-//! Run with: `cargo run --example simple_fallible`
+//! Run with: `cargo run --example fallible`
 
 #![allow(missing_docs)]
 
