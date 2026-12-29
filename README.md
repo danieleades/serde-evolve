@@ -101,7 +101,7 @@ Ok(())
 
 All migrations guaranteed to succeed:
 
-```rust
+```rust,ignore
 #[versioned(mode = "infallible", chain(V1, V2))]
 ```
 
@@ -111,7 +111,7 @@ Generates: `impl From<Representation> for Domain`
 
 Migrations can fail (validation, transformation errors):
 
-```rust
+```rust,ignore
 // `mode = "fallible"` is the default; specify it only when overriding.
 #[versioned(error = MyError, chain(V1, V2))]
 ```
