@@ -13,7 +13,7 @@ mod validate;
 use proc_macro::TokenStream;
 use syn::{DeriveInput, parse_macro_input};
 
-/// Derive macro for versioned data structures.
+/// Derive macro for versioned data structures. Works on structs and enums.
 ///
 /// See the `serde-evolve` crate documentation for usage examples.
 #[proc_macro_derive(Versioned, attributes(versioned))]
