@@ -3,7 +3,8 @@
 //! This crate provides the `Versioned` derive macro for generating versioned type
 //! conversions and serialization/deserialization implementations.
 
-#![allow(clippy::option_if_let_else)] // `darling` expands field defaults into if-let/else; suppress noisy lint.
+// Triggered by the code `darling` generates.
+#![allow(clippy::option_if_let_else, clippy::needless_continue)]
 
 mod emit;
 mod parse;
