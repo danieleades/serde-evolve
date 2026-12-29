@@ -28,7 +28,7 @@ pub fn parse_input(input: &DeriveInput) -> darling::Result<ParsedInput> {
 // Clippy's option-if-let-else lint; suppress it locally so callers do not need to.
 #[allow(clippy::option_if_let_else)]
 #[derive(Debug, FromDeriveInput)]
-#[darling(attributes(versioned), supports(struct_any))]
+#[darling(attributes(versioned), supports(struct_any, enum_any))]
 struct VersionedReceiver {
     pub(crate) ident: syn::Ident,
 
