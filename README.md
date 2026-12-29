@@ -169,7 +169,8 @@ Storing the version beside the fields only works with formats that describe thei
 
 Some types don't work inside a version either:
 
-- In JSON, maps with number keys (such as `HashMap<u32, _>`) and `u128` values are written without an error, but can't be read back.
+- `u128` values, in any format, are written without an error but can't be read back.
+- Maps with number keys, such as `HashMap<u32, _>`, have the same problem in JSON and TOML.
 - A version can't be a newtype around a plain value, such as `struct V1(String)`. This fails when writing.
 
 Test that your data can be read back before relying on it.
