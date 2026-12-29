@@ -34,7 +34,8 @@ rust-version.workspace = true
 
 [dependencies]
 serde = { version = "1.0", default-features = false }
-serde-evolve-macros = { version = "0.1.0", path = "versioned-macros" }
+# Exact, because the code that the macro generates relies on private parts of this crate.
+serde-evolve-macros = { version = "=0.1.0", path = "versioned-macros" }
 
 [dev-dependencies]
 ciborium = "0.2"
