@@ -1,10 +1,11 @@
+#![no_std]
 #![doc = include_str!("../README.md")]
 
+use core::{fmt, marker::PhantomData};
 use serde::{
     Deserializer,
-    de::{DeserializeSeed, EnumAccess, Error, VariantAccess, Visitor},
+    de::{DeserializeSeed, EnumAccess, Error, Unexpected, VariantAccess, Visitor},
 };
-use std::{fmt, marker::PhantomData};
 
 pub use serde_evolve_macros::Versioned;
 
@@ -32,11 +33,23 @@ pub trait Versioned: Sized {
     ) -> Result<Self, D::Error>;
 }
 
+/// Writes version numbers as a list of names, such as `v1, v2`.
+struct Names(&'static [u32]);
+
+impl fmt::Display for Names {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        for (i, number) in self.0.iter().enumerate() {
+            let separator = if i == 0 { "" } else { ", " };
+            write!(f, "{separator}v{number}")?;
+        }
+        Ok(())
+    }
+}
+
 fn unknown_version<T: Versioned, E: Error>(found: impl fmt::Display) -> E {
-    let known: Vec<_> = T::VERSIONS.iter().map(|n| format!("v{n}")).collect();
     E::custom(format_args!(
         "unknown version `{found}`, expected one of: {}",
-        known.join(", ")
+        Names(T::VERSIONS)
     ))
 }
 
@@ -64,15 +77,18 @@ impl<T: Versioned> Visitor<'_> for Number<T> {
     }
 
     fn visit_str<E: Error>(self, name: &str) -> Result<u32, E> {
-        T::VERSIONS
-            .iter()
-            .copied()
-            .find(|number| name.strip_prefix('v') == Some(&number.to_string()))
+        // `parse` also accepts `+2` and `02`, which are never written.
+        name.strip_prefix('v')
+            .filter(|digits| *digits == "0" || !digits.starts_with(['0', '+']))
+            .and_then(|digits| digits.parse().ok())
+            .filter(|number| T::VERSIONS.contains(number))
             .ok_or_else(|| unknown_version::<T, E>(name))
     }
 
     fn visit_bytes<E: Error>(self, name: &[u8]) -> Result<u32, E> {
-        self.visit_str(&String::from_utf8_lossy(name))
+        let name = core::str::from_utf8(name)
+            .map_err(|_| E::invalid_value(Unexpected::Bytes(name), &self))?;
+        self.visit_str(name)
     }
 }
 
@@ -108,8 +124,8 @@ impl<'de, T: Versioned> Visitor<'de> for Envelope<T> {
 #[doc(hidden)]
 pub mod __private {
     use super::{Envelope, Versioned};
+    use core::{fmt::Display, marker::PhantomData};
     use serde::{Deserializer, de::Error};
-    use std::{fmt::Display, marker::PhantomData};
 
     pub use serde;
 
