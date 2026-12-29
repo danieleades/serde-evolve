@@ -4,7 +4,7 @@ use quote::{format_ident, quote};
 use std::convert::TryFrom;
 
 pub fn generate(input: &ValidatedInput) -> TokenStream {
-    let rep_enum = generate_rep_enum(&input.rep_ident, &input.versions);
+    let rep_enum = generate_rep_enum(&input.domain_ident, &input.rep_ident, &input.versions);
     let conversions = generate_conversions(
         &input.mode,
         &input.domain_ident,
@@ -24,7 +24,11 @@ pub fn generate(input: &ValidatedInput) -> TokenStream {
     }
 }
 
-fn generate_rep_enum(rep_name: &syn::Ident, version_types: &[syn::Path]) -> TokenStream {
+fn generate_rep_enum(
+    domain_type: &syn::Ident,
+    rep_name: &syn::Ident,
+    version_types: &[syn::Path],
+) -> TokenStream {
     let num_versions = version_types.len();
     let current_version =
         u32::try_from(num_versions).expect("too many versions for u32 discriminant");
@@ -32,7 +36,9 @@ fn generate_rep_enum(rep_name: &syn::Ident, version_types: &[syn::Path]) -> Toke
     let variants = version_types.iter().enumerate().map(|(idx, ty)| {
         let variant_name = format_ident!("V{}", idx + 1);
         let version_str = (idx + 1).to_string();
+        let doc = format!("Version {version_str}.");
         quote! {
+            #[doc = #doc]
             #[serde(rename = #version_str)]
             #variant_name(#ty)
         }
@@ -58,10 +64,12 @@ fn generate_rep_enum(rep_name: &syn::Ident, version_types: &[syn::Path]) -> Toke
     });
 
     let latest_variant = format_ident!("V{}", num_versions);
+    let doc = format!("Every saved version of `{domain_type}`, oldest first.");
 
     quote! {
         #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
         #[serde(tag = "_version")]
+        #[doc = #doc]
         pub enum #rep_name {
             #(#variants),*
         }
