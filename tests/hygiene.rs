@@ -23,12 +23,12 @@ impl std::fmt::Display for MyError {
 }
 
 mod versions {
-    #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+    #[derive(serde::Serialize, serde::Deserialize)]
     pub struct V1 {
         pub name: String,
     }
 
-    #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+    #[derive(serde::Serialize, serde::Deserialize)]
     pub struct V2 {
         pub full_name: String,
     }
@@ -45,10 +45,10 @@ mod versions {
 mod fallible {
     #[allow(unused_imports)]
     use super::shadowed::*;
-    use super::{MyError, versions};
+    use super::versions;
 
     #[derive(Debug, PartialEq, Eq, serde_evolve::Versioned)]
-    #[versioned(error = MyError, chain(versions::V1, versions::V2), transparent = true)]
+    #[versioned(1 = versions::V1, 2 = versions::V2)]
     pub struct User {
         pub name: String,
     }
@@ -60,7 +60,7 @@ mod infallible {
     use super::versions;
 
     #[derive(Debug, PartialEq, Eq, serde_evolve::Versioned)]
-    #[versioned(mode = "infallible", chain(versions::V2), transparent = true)]
+    #[versioned(2 = versions::V2)]
     pub struct User {
         pub name: String,
     }
@@ -109,19 +109,63 @@ impl From<&infallible::User> for versions::V2 {
 
 #[test]
 fn fallible_mode_works_with_shadowed_names() {
-    let user: fallible::User = serde_json::from_str(r#"{"_version":"1","name":"Alice"}"#).unwrap();
+    let user: fallible::User = serde_json::from_str(r#"{"v1":{"name":"Alice"}}"#).unwrap();
     assert_eq!(user.name, "Alice");
 
     let json = serde_json::to_string(&user).unwrap();
-    assert_eq!(json, r#"{"_version":"2","full_name":"Alice"}"#);
+    assert_eq!(json, r#"{"v2":{"full_name":"Alice"}}"#);
 
-    let error = serde_json::from_str::<fallible::User>(r#"{"_version":"1","name":""}"#);
+    let error = serde_json::from_str::<fallible::User>(r#"{"v1":{"name":""}}"#);
     assert!(error.unwrap_err().to_string().contains("empty name"));
 }
 
 #[test]
 fn infallible_mode_works_with_shadowed_names() {
-    let json = r#"{"_version":"1","full_name":"Alice"}"#;
+    let json = r#"{"v2":{"full_name":"Alice"}}"#;
     let user: infallible::User = serde_json::from_str(json).unwrap();
     assert_eq!(serde_json::to_string(&user).unwrap(), json);
+}
+
+mod in_macro {
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize)]
+    pub struct V1;
+
+    #[derive(Serialize, Deserialize)]
+    pub struct V2;
+
+    // The version comes from the caller, and the rest from this macro.
+    macro_rules! versioned {
+        ($($latest:ident)*) => {
+            #[derive(Debug, PartialEq, Eq, serde_evolve::Versioned)]
+            #[versioned(1 = V1, 2 = $($latest)*)]
+            pub struct User;
+        };
+    }
+    versioned!(V2);
+
+    impl From<V1> for V2 {
+        fn from(_: V1) -> Self {
+            Self
+        }
+    }
+
+    impl From<V2> for User {
+        fn from(_: V2) -> Self {
+            Self
+        }
+    }
+
+    impl From<&User> for V2 {
+        fn from(_: &User) -> Self {
+            Self
+        }
+    }
+}
+
+#[test]
+fn works_inside_macro_rules() {
+    let user: in_macro::User = serde_json::from_str(r#"{"v1":null}"#).unwrap();
+    assert_eq!(user, in_macro::User);
 }
