@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "serde-evolve"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ciborium",
  "postcard",
@@ -196,7 +196,7 @@ dependencies = [
 
 [[package]]
 name = "serde-evolve-macros"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "proc-macro2",
  "quote",
