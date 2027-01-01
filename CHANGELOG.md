@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1](https://github.com/danieleades/serde-evolve/compare/serde-evolve-v0.2.0...serde-evolve-v0.2.1) - 2027-01-01
+
+### Other
+
+- *(deps)* update taiki-e/install-action digest ([#47](https://github.com/danieleades/serde-evolve/pull/47))
+- *(deps)* update taiki-e/install-action digest ([#46](https://github.com/danieleades/serde-evolve/pull/46))
+- *(deps)* update taiki-e/install-action digest ([#46](https://github.com/danieleades/serde-evolve/pull/46))
+- *(deps)* update taiki-e/install-action digest ([#44](https://github.com/danieleades/serde-evolve/pull/44))
+
 ## [0.2.0](https://github.com/danieleades/serde-evolve/compare/serde-evolve-v0.1.0...serde-evolve-v0.2.0) - 2026-12-29
 
 ### Added
